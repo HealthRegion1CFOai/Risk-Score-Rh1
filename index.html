@@ -1145,14 +1145,16 @@ function toggleRisk(score) {
   );
 }
 
+// prov = null → ทุกจังหวัด, riskScore = null → ทุกระดับ (รายชื่อเรียง Risk 7→0 โดย renderPanelList)
 function openRiskProvPanel(prov, riskScore) {
-  const cfg = RISK_CFG[riskScore];
-  const latest = _getLatestFiltered();
-  const items = latest.filter(r => r.prov === prov && Math.min(7, Math.max(0, Math.round(+r.risk))) === riskScore);
+  const items = _getLatestFiltered().filter(r =>
+    (prov === null || r.prov === prov) &&
+    (riskScore === null || Math.min(7, Math.max(0, Math.round(+r.risk))) === riskScore));
   if (!items.length) return;
+  const cfg = riskScore === null ? null : RISK_CFG[riskScore];
   openPanel(
-    `${prov} — ${cfg.label} (${cfg.desc})`,
-    `Risk ${riskScore} | ${new Set(items.map(r => r.id)).size} โรงพยาบาล | ${items[0].period}`,
+    `${prov === null ? 'ทุกจังหวัด' : prov} — ${cfg ? `${cfg.label} (${cfg.desc})` : 'ทุกระดับ Risk'}`,
+    `${cfg ? `Risk ${riskScore}` : 'เรียง Risk 7 → 0'} | ${new Set(items.map(r => r.id)).size} โรงพยาบาล | ${items[0].period}`,
     items
   );
 }
@@ -2314,12 +2316,12 @@ function renderRiskSummary() {
         ? `<td style="background:${COLORS[i]};color:${TEXTS[i]};font-weight:600;cursor:pointer" title="คลิกดูรายชื่อ รพ." onclick="openRiskProvPanel('${prov}',${i})">${v}</td>`
         : `<td style="color:#cbd5e1">—</td>`;
     }).join('');
-    return `<tr><td class="prov-cell">${prov}</td>${cells}<td class="total-cell">${rowTotal}</td></tr>`;
+    return `<tr><td class="prov-cell">${prov}</td>${cells}<td class="total-cell" style="cursor:pointer;text-decoration:underline dotted" title="คลิกดูรายชื่อ รพ. เรียง Risk 7→0" onclick="openRiskProvPanel('${prov}',null)">${rowTotal}</td></tr>`;
   }).join('');
 
   // tfoot: white bg, text color matching each risk level
   const footCells = [0,1,2,3,4,5,6,7].map(i =>
-    `<td style="background:#fff;color:${COLORS[i]};font-weight:800;font-size:15px;border-top:2px solid ${COLORS[i]}">${totals[i]||'—'}</td>`
+    `<td style="background:#fff;color:${COLORS[i]};font-weight:800;font-size:15px;border-top:2px solid ${COLORS[i]}${totals[i] ? `;cursor:pointer;text-decoration:underline dotted" title="คลิกดูรายชื่อ รพ. ทุกจังหวัด" onclick="openRiskProvPanel(null,${i})` : ''}">${totals[i]||'—'}</td>`
   ).join('');
 
   const crisis67Pct = ((+pct(6))+(+pct(7))).toFixed(2);
@@ -2336,7 +2338,7 @@ function renderRiskSummary() {
       <tfoot><tr>
         <td class="prov-cell" style="background:#fff;border-top:2px solid #e2e8f0"><strong>รวม</strong></td>
         ${footCells}
-        <td class="total-cell" style="background:#fff;border-top:2px solid #334155;font-size:15px"><strong>${total}</strong></td>
+        <td class="total-cell" style="background:#fff;border-top:2px solid #334155;font-size:15px;cursor:pointer;text-decoration:underline dotted" title="คลิกดูรายชื่อ รพ. ทั้งหมด เรียง Risk 7→0" onclick="openRiskProvPanel(null,null)"><strong>${total}</strong></td>
       </tr></tfoot>
     </table>
     </div>
